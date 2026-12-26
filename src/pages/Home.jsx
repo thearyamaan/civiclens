@@ -48,30 +48,13 @@ export default function Home() {
           </h1>
 
           <p style={{ color: "#94a3b8", fontSize: "1.05rem", maxWidth: "600px", margin: "0 auto 2rem", lineHeight: 1.6 }}>
-            CivicLens uses AI to turn citizen photos into prioritized government action.
-            Report an issue in under 60 seconds. Track it until it's resolved.
+            Report a local problem with a photo. The app suggests a category, severity and
+            department, and anyone can follow the issue until it's resolved.
           </p>
 
-          <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap", marginBottom: "2rem" }}>
+          <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
             <Link to="/report"><button className="btn-primary" style={{ fontSize: "1rem", padding: "0.8rem 2rem", fontWeight: 700 }}>📷 Report an Issue</button></Link>
             <Link to="/leaderboard"><button className="btn-secondary" style={{ fontSize: "1rem", padding: "0.8rem 2rem", fontWeight: 700 }}>🏆 Leaderboard</button></Link>
-          </div>
-
-          <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
-            {[
-              { label: "AVG. REPORT TIME", value: "4 min" },
-              { label: "AUTO-CLASSIFICATION", value: "AI" },
-              { label: "TRANSPARENT TRACKING", value: "100%" },
-              { label: "RED TAPE", value: "0" },
-            ].map(pill => (
-              <div key={pill.label} style={{
-                background: "#16243a", border: "1px solid #1e3a5f", borderRadius: "10px",
-                padding: "0.6rem 1.1rem", display: "flex", alignItems: "center", gap: "0.5rem"
-              }}>
-                <span style={{ color: "#34d399", fontWeight: 800, fontSize: "1.05rem" }}>{pill.value}</span>
-                <span style={{ color: "#64748b", fontSize: "0.72rem", letterSpacing: "0.04em" }}>{pill.label}</span>
-              </div>
-            ))}
           </div>
         </div>
 
@@ -100,9 +83,9 @@ export default function Home() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem" }}>
             {[
               { step: "01", icon: "📷", title: "Snap a photo", desc: "Take a picture of any community issue you spot — pothole, broken light, garbage pile." },
-              { step: "02", icon: "🤖", title: "AI classifies it", desc: "Gemini instantly categorizes the issue, sets severity, and routes it to the right department." },
-              { step: "03", icon: "🗳️", title: "Community votes", desc: "Neighbors upvote real problems so the most urgent issues rise to the top." },
-              { step: "04", icon: "✅", title: "Authorities act", desc: "Officials see a prioritized dashboard and update status as issues get resolved." },
+              { step: "02", icon: "🗂️", title: "It gets sorted", desc: "The app suggests a category, severity and department from your description. You can change them before you submit." },
+              { step: "03", icon: "🗳️", title: "Community votes", desc: "Neighbours upvote the problems they want fixed." },
+              { step: "04", icon: "✅", title: "Status gets updated", desc: "Authority accounts see a dashboard sorted by severity and update each issue as it gets resolved." },
             ].map(s => (
               <div key={s.step} className="card" style={{ position: "relative" }}>
                 <span style={{ position: "absolute", top: "1rem", right: "1rem", color: "#334155", fontWeight: 800, fontSize: "0.85rem" }}>{s.step}</span>
