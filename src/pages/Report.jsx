@@ -1,28 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { db } from "../firebase";
+import { AI_ENABLED, CATEGORIES, DEPARTMENTS, SEVERITIES, classifyReport } from "../gemini";
 import { collection, addDoc } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
-
-const CATEGORIES = [
-  "Pothole",
-  "Streetlight",
-  "Water Leakage",
-  "Garbage",
-  "Sewage",
-  "Road Damage",
-  "Tree Hazard",
-  "Other",
-];
-
-const SEVERITIES = ["Low", "Medium", "High", "Critical"];
-
-const DEPARTMENTS = [
-  "Public Works",
-  "Electricity Board",
-  "Water Authority",
-  "Sanitation Department",
-  "Parks Department",
-];
 
 const CATEGORY_ICONS = {
   Pothole: "🕳️",
@@ -66,67 +46,6 @@ function resizeImage(file) {
   });
 }
 
-function smartClassify(description) {
-  const text = (description || "").toLowerCase();
-  let category = "Other", department = "Public Works", severity = "Medium";
-
-  if (text.match(/pothole|crater|hole|crack/)) { category = "Pothole"; department = "Public Works"; }
-  else if (text.match(/light|lamp|dark|electricity|streetlight/)) { category = "Streetlight"; department = "Electricity Board"; }
-  else if (text.match(/water|leak|pipe|flood/)) { category = "Water Leakage"; department = "Water Authority"; }
-  else if (text.match(/garbage|trash|waste|litter|dump/)) { category = "Garbage"; department = "Sanitation Department"; }
-  else if (text.match(/tree|branch|fallen/)) { category = "Tree Hazard"; department = "Parks Department"; }
-  else if (text.match(/sewer|sewage|drain/)) { category = "Sewage"; department = "Water Authority"; }
-  else if (text.match(/road|street|pavement/)) { category = "Road Damage"; department = "Public Works"; }
-
-  if (text.match(/critical|emergency|danger|urgent|severe/)) severity = "Critical";
-  else if (text.match(/large|big|serious|bad|major/)) severity = "High";
-  else if (text.match(/small|minor|little/)) severity = "Low";
-
-  return { category, severity, department };
-}
-
-async function analyzeWithGemini(base64Full, description) {
-  const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`;
-  const base64Data = base64Full.split(",")[1];
-
-  const prompt = `You are an AI for a civic issue reporting app. Analyze this image and description: "${description}". Respond ONLY with valid JSON:
-{"category":"one of Pothole/Streetlight/Water Leakage/Garbage/Sewage/Road Damage/Tree Hazard/Other","severity":"one of Low/Medium/High/Critical","department":"one of Public Works/Electricity Board/Water Authority/Sanitation Department/Parks Department","summary":"one sentence describing the issue","recommendedAction":"one sentence on what should be done"}`;
-
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: "image/jpeg", data: base64Data } },
-            ],
-          },
-        ],
-      }),
-    });
-
-    const data = await res.json();
-    if (data.error) throw new Error(data.error.message);
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    const clean = text.replace(/```json|```/g, "").trim();
-    const parsed = JSON.parse(clean);
-    if (parsed.category) return parsed;
-    throw new Error("No category in response");
-  } catch (err) {
-    console.log("Gemini fallback:", err.message);
-    const classified = smartClassify(description);
-    return {
-      ...classified,
-      summary: description || "Community issue reported by citizen",
-      recommendedAction: `${classified.department} should inspect and resolve this ${classified.category.toLowerCase()} issue promptly.`
-    };
-  }
-}
-
 async function geocodeLocation(location) {
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
@@ -164,6 +83,8 @@ export default function Report({ user }) {
   const [summary, setSummary] = useState("");
   const [recommendedAction, setRecommendedAction] = useState("");
   const [aiDone, setAiDone] = useState(false);
+  const [source, setSource] = useState("");
+  const latestRun = useRef(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [geoLoading, setGeoLoading] = useState(false);
@@ -171,14 +92,17 @@ export default function Report({ user }) {
   const navigate = useNavigate();
 
   async function runAnalysis(imageData, desc) {
+    const run = ++latestRun.current;
     setAnalyzing(true);
     setAiDone(false);
-    const result = await analyzeWithGemini(imageData, desc);
-    setCategory(result.category || "Other");
-    setSeverity(result.severity || "Medium");
-    setDepartment(result.department || "Public Works");
-    setSummary(result.summary || "");
-    setRecommendedAction(result.recommendedAction || "");
+    const result = await classifyReport(imageData, desc);
+    if (run !== latestRun.current) return; // the photo was removed or replaced meanwhile
+    setCategory(result.category);
+    setSeverity(result.severity);
+    setDepartment(result.department);
+    setSummary(result.summary);
+    setRecommendedAction(result.recommendedAction);
+    setSource(result.source);
     setAiDone(true);
     setAnalyzing(false);
   }
@@ -339,6 +263,11 @@ export default function Report({ user }) {
                   Click to upload a photo
                 </div>
                 <div style={{ color: "var(--text-muted)", fontSize: "0.8rem" }}>JPG, PNG up to 10MB</div>
+                {AI_ENABLED && (
+                  <div style={{ color: "var(--text-muted)", fontSize: "0.8rem", marginTop: "0.25rem", textAlign: "center" }}>
+                    Your photo and description are sent to Google Gemini to suggest the details
+                  </div>
+                )}
                 <input type="file" accept="image/*" onChange={handleImage} style={{ display: "none" }} />
               </label>
             ) : (
@@ -354,6 +283,10 @@ export default function Report({ user }) {
                     setImagePreview(null);
                     setImageSmall(null);
                     setAiDone(false);
+                    latestRun.current += 1;
+                    setAnalyzing(false);
+                    setSummary("");
+                    setRecommendedAction("");
                   }}
                   style={{
                     position: "absolute",
@@ -456,7 +389,7 @@ export default function Report({ user }) {
             >
               <div style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>🤖</div>
               <div style={{ color: "var(--teal)", fontWeight: 600 }} className="pulse">
-                AI is analyzing your image...
+                {AI_ENABLED ? "Gemini is looking at your photo..." : "Sorting your report..."}
               </div>
             </div>
           )}
@@ -464,11 +397,19 @@ export default function Report({ user }) {
           {aiDone && (
             <div className="card card-glow fade-up">
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1.25rem" }}>
-                <span style={{ fontSize: "1.1rem" }}>🤖</span>
+                <span style={{ fontSize: "1.1rem" }}>{source === "gemini" ? "🤖" : "🗂️"}</span>
                 <h3 style={{ color: "var(--teal)", fontWeight: 700, fontSize: "0.95rem" }}>
-                  AI Analysis — edit if needed
+                  {source === "gemini" ? "Suggested by Gemini. Edit if needed" : "Please check these details"}
                 </h3>
               </div>
+
+              {source !== "gemini" && (
+                <p style={{ color: "var(--text-dim)", fontSize: "0.85rem", marginBottom: "1rem" }}>
+                  {source === "keywords"
+                    ? "The photo wasn't analysed. These come from keywords in your description, so change anything that's wrong."
+                    : "The photo couldn't be analysed, so please choose these yourself."}
+                </p>
+              )}
 
               {summary && (
                 <div
@@ -519,7 +460,7 @@ export default function Report({ user }) {
 
               <div>
                 <label style={{ display: "block", fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: "0.4rem" }}>
-                  Routed to Department
+                  Department
                 </label>
                 <select value={department} onChange={(e) => setDepartment(e.target.value)}>
                   {DEPARTMENTS.map((d) => (

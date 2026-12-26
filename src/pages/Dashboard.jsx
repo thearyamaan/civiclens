@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { db } from "../firebase";
 import { collection, onSnapshot, orderBy, query, doc, updateDoc } from "firebase/firestore";
-import { generatePredictiveInsights } from "../gemini";
+import { generateInsights } from "../gemini";
 
 export default function Dashboard({ user, role }) {
   const [issues, setIssues] = useState([]);
@@ -17,7 +17,7 @@ export default function Dashboard({ user, role }) {
 
   async function getInsights() {
     setLoadingInsights(true);
-    const result = await generatePredictiveInsights(issues);
+    const result = await generateInsights(issues);
     setInsights(result);
     setLoadingInsights(false);
   }
@@ -44,20 +44,20 @@ export default function Dashboard({ user, role }) {
           </div>
           {isAuthority && (
             <button className="btn-primary" onClick={getInsights} disabled={loadingInsights}>
-              {loadingInsights ? "Analyzing..." : "🤖 Get AI Insights"}
+              {loadingInsights ? "Analyzing..." : "📊 Get insights"}
             </button>
           )}
         </div>
 
         {insights && (
           <div className="card" style={{ margin: "1.5rem 0", borderColor: "#3b82f6" }}>
-            <h3 style={{ color: "#60a5fa", marginBottom: "1rem" }}>🔮 Predictive Insights</h3>
+            <h3 style={{ color: "#60a5fa", marginBottom: "1rem" }}>{insights.source === "gemini" ? "🤖 Insights written by Gemini" : "📊 Summary from report counts"}</h3>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem" }}>
               <div><div style={{ color: "#64748b", fontSize: "0.8rem" }}>Hotspot Area</div><div style={{ fontWeight: 600 }}>{insights.hotspot}</div></div>
               <div><div style={{ color: "#64748b", fontSize: "0.8rem" }}>Top Issue</div><div style={{ fontWeight: 600 }}>{insights.topCategory}</div></div>
             </div>
             <p style={{ marginTop: "1rem", color: "#94a3b8" }}>{insights.insight}</p>
-            <p style={{ color: "#60a5fa", fontSize: "0.9rem", marginTop: "0.5rem" }}>💡 {insights.recommendation}</p>
+            {insights.recommendation && <p style={{ color: "#60a5fa", fontSize: "0.9rem", marginTop: "0.5rem" }}>💡 {insights.recommendation}</p>}
           </div>
         )}
 
