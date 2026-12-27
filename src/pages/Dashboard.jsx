@@ -51,7 +51,7 @@ export default function Dashboard({ user, role }) {
 
         {insights && (
           <div className="card" style={{ margin: "1.5rem 0", borderColor: "#3b82f6" }}>
-            <h3 style={{ color: "#60a5fa", marginBottom: "1rem" }}>{insights.source === "gemini" ? "🤖 Insights written by Gemini" : "📊 Summary from report counts"}</h3>
+            <h3 style={{ color: "#60a5fa", marginBottom: "1rem" }}>{insights.source === "ai" ? "🤖 Insights written by AI" : "📊 AI is unavailable, so this is a summary of report counts"}</h3>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem" }}>
               <div><div style={{ color: "#64748b", fontSize: "0.8rem" }}>Hotspot Area</div><div style={{ fontWeight: 600 }}>{insights.hotspot}</div></div>
               <div><div style={{ color: "#64748b", fontSize: "0.8rem" }}>Top Issue</div><div style={{ fontWeight: 600 }}>{insights.topCategory}</div></div>

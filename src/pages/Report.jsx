@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { db } from "../firebase";
-import { AI_ENABLED, CATEGORIES, DEPARTMENTS, SEVERITIES, classifyReport } from "../gemini";
+import { AI_ENABLED, CATEGORIES, DEPARTMENTS, SEVERITIES, classifyFromKeywords, classifyWithAI } from "../gemini";
 import { collection, addDoc } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 
@@ -77,13 +77,9 @@ export default function Report({ user }) {
   const [imagePreview, setImagePreview] = useState(null);
   const [imageSmall, setImageSmall] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
-  const [category, setCategory] = useState("Other");
-  const [severity, setSeverity] = useState("Medium");
-  const [department, setDepartment] = useState("Public Works");
-  const [summary, setSummary] = useState("");
-  const [recommendedAction, setRecommendedAction] = useState("");
-  const [aiDone, setAiDone] = useState(false);
-  const [source, setSource] = useState("");
+  const [aiResult, setAiResult] = useState(null);
+  const [aiFailed, setAiFailed] = useState(false);
+  const [edits, setEdits] = useState({});
   const latestRun = useRef(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -91,19 +87,32 @@ export default function Report({ user }) {
 
   const navigate = useNavigate();
 
+  // The AI's answer if there is one, otherwise keywords from the description. The user's own choices win.
+  const suggested = aiResult || classifyFromKeywords(description);
+  const { category, severity, department } = { ...suggested, ...edits };
+  const edited = Object.keys(edits).some((field) => edits[field] !== suggested[field]);
+  const classifiedBy = edited ? "manual" : aiResult ? "ai" : "keywords";
+  const summary = aiResult?.summary || "";
+  const recommendedAction = aiResult?.recommendedAction || "";
+
+  const edit = (field) => (e) => setEdits({ ...edits, [field]: e.target.value });
+
+  function clearAnalysis() {
+    latestRun.current += 1; // ignore any answer still on its way
+    setAnalyzing(false);
+    setAiResult(null);
+    setAiFailed(false);
+    setEdits({});
+  }
+
   async function runAnalysis(imageData, desc) {
-    const run = ++latestRun.current;
+    clearAnalysis();
+    const run = latestRun.current;
     setAnalyzing(true);
-    setAiDone(false);
-    const result = await classifyReport(imageData, desc);
+    const result = await classifyWithAI(imageData, desc);
     if (run !== latestRun.current) return; // the photo was removed or replaced meanwhile
-    setCategory(result.category);
-    setSeverity(result.severity);
-    setDepartment(result.department);
-    setSummary(result.summary);
-    setRecommendedAction(result.recommendedAction);
-    setSource(result.source);
-    setAiDone(true);
+    setAiResult(result);
+    setAiFailed(!result);
     setAnalyzing(false);
   }
 
@@ -160,6 +169,7 @@ export default function Report({ user }) {
         department,
         summary: summary || description,
         recommendedAction,
+        classifiedBy,
         status: "Open",
         votes: 0,
         voters: [],
@@ -282,11 +292,7 @@ export default function Report({ user }) {
                   onClick={() => {
                     setImagePreview(null);
                     setImageSmall(null);
-                    setAiDone(false);
-                    latestRun.current += 1;
-                    setAnalyzing(false);
-                    setSummary("");
-                    setRecommendedAction("");
+                    clearAnalysis();
                   }}
                   style={{
                     position: "absolute",
@@ -389,25 +395,27 @@ export default function Report({ user }) {
             >
               <div style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>🤖</div>
               <div style={{ color: "var(--teal)", fontWeight: 600 }} className="pulse">
-                {AI_ENABLED ? "Gemini is looking at your photo..." : "Sorting your report..."}
+                AI is looking at your photo...
               </div>
             </div>
           )}
 
-          {aiDone && (
+          {!analyzing && (
             <div className="card card-glow fade-up">
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1.25rem" }}>
-                <span style={{ fontSize: "1.1rem" }}>{source === "gemini" ? "🤖" : "🗂️"}</span>
+                <span style={{ fontSize: "1.1rem" }}>{aiResult ? "🤖" : "🗂️"}</span>
                 <h3 style={{ color: "var(--teal)", fontWeight: 700, fontSize: "0.95rem" }}>
-                  {source === "gemini" ? "Suggested by Gemini. Edit if needed" : "Please check these details"}
+                  {aiResult ? "Suggested by AI. Edit if needed" : "Please check these details"}
                 </h3>
               </div>
 
-              {source !== "gemini" && (
+              {!aiResult && (
                 <p style={{ color: "var(--text-dim)", fontSize: "0.85rem", marginBottom: "1rem" }}>
-                  {source === "keywords"
-                    ? "The photo wasn't analysed. These come from keywords in your description, so change anything that's wrong."
-                    : "The photo couldn't be analysed, so please choose these yourself."}
+                  {aiFailed
+                    ? description.trim()
+                      ? "AI is unavailable, so this was sorted from your description. Change anything that's wrong."
+                      : "AI is unavailable. Add a description and this will be sorted from it, or choose below."
+                    : "These come from words in your description. Add a photo to get an AI suggestion, or change anything that's wrong."}
                 </p>
               )}
 
@@ -431,7 +439,7 @@ export default function Report({ user }) {
                   <label style={{ display: "block", fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: "0.4rem" }}>
                     Category
                   </label>
-                  <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                  <select value={category} onChange={edit("category")}>
                     {CATEGORIES.map((c) => (
                       <option key={c} value={c}>
                         {CATEGORY_ICONS[c]} {c}
@@ -446,7 +454,7 @@ export default function Report({ user }) {
                   </label>
                   <select
                     value={severity}
-                    onChange={(e) => setSeverity(e.target.value)}
+                    onChange={edit("severity")}
                     style={{ borderColor: sevColor[severity], color: sevColor[severity] }}
                   >
                     {SEVERITIES.map((s) => (
@@ -462,7 +470,7 @@ export default function Report({ user }) {
                 <label style={{ display: "block", fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: "0.4rem" }}>
                   Department
                 </label>
-                <select value={department} onChange={(e) => setDepartment(e.target.value)}>
+                <select value={department} onChange={edit("department")}>
                   {DEPARTMENTS.map((d) => (
                     <option key={d} value={d}>
                       {d}
@@ -484,65 +492,6 @@ export default function Report({ user }) {
                   <span style={{ color: "var(--teal)", fontSize: "0.85rem" }}>💡 {recommendedAction}</span>
                 </div>
               )}
-            </div>
-          )}
-
-          {!aiDone && !analyzing && (
-            <div className="card">
-              <label
-                style={{
-                  display: "block",
-                  fontSize: "0.82rem",
-                  color: "var(--text-dim)",
-                  fontWeight: 600,
-                  marginBottom: "1rem",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
-                }}
-              >
-                📋 Manual Classification
-              </label>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "0.75rem" }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: "0.4rem" }}>
-                    Category
-                  </label>
-                  <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                    {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {CATEGORY_ICONS[c]} {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: "block", fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: "0.4rem" }}>
-                    Severity
-                  </label>
-                  <select value={severity} onChange={(e) => setSeverity(e.target.value)}>
-                    {SEVERITIES.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: "0.4rem" }}>
-                  Department
-                </label>
-                <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-                  {DEPARTMENTS.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              </div>
             </div>
           )}
 
