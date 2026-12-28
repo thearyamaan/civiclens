@@ -92,7 +92,7 @@ function Letter({ report }) {
     <Page wide roomy back={<Back to={`/issue/${report.id}`}>{t("back")}</Back>}>
       <div className="split">
         <div>
-          <Heading>{t(state?.fresh ? "complaint.title" : "complaint.titleLater")}</Heading>
+          <Heading>{t(!state?.fresh ? "complaint.titleLater" : link ? "complaint.title" : "complaint.titleNoPin")}</Heading>
           <p className="lead">{t(office?.url ? "complaint.leadSite" : office ? "complaint.leadPhone" : "complaint.leadNone")}</p>
         </div>
         <div className="gap-narrow">

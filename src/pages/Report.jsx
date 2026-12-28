@@ -64,8 +64,8 @@ function CheckAI({ draft, change, answer, final, onEdit, onMovePin, onSend, busy
   const noWords = !answer.ai && !draft.description.trim();
   const note = answer.ai ? "report.byAI" : noWords ? "report.needWords" : answer.failed ? "report.byKeywords" : "report.byWords";
   return (
-    <div className="split">
-      {draft.photo ? <Photo report={{ ...final, thumb: draft.photo.full, title: "" }} className="shot" /> : <span className="shot no-photo" />}
+    <div className={draft.photo ? "split" : "one"}>
+      {draft.photo && <Photo report={{ ...final, thumb: draft.photo.full, title: "" }} className="shot" />}
       <div className="stack" style={{ flex: 1 }}>
         <p className="say inset" role="status">{rich("report.sentence", { category: yellow("category"), severity: yellow("severity"), department: yellow("department") })}</p>
         <p className="quiet inset" style={{ fontSize: 17 }}>{t(note)}</p>

@@ -100,7 +100,8 @@ export default {
     search: "Search",
     searching: "Searching",
     searchNone: "No place found. Try a nearby landmark, or tap the map.",
-    searchFailed: "Place search isn't working right now. Tap the map instead.",
+    searchFailed: "Place search isn't working right now. Tap the map, or type the place name below.",
+    mapFailed: "The map didn't load. Use your location, or type the place name below.",
     searchCredit: "Place search by OpenStreetMap",
     centrePin: "Put the pin in the middle",
     pinLabel: "Your pin. Use the arrow keys to move it.",
@@ -138,6 +139,7 @@ export default {
 
   complaint: {
     title: "It's on the map. Now tell the people who can fix it.",
+    titleNoPin: "It's reported. Now tell the people who can fix it.",
     titleLater: "Tell the people who can fix it.",
     leadSite: "CivicLens can't file this for you, so we wrote the complaint. Paste it into the official website.",
     leadPhone: "CivicLens can't file this for you, so we wrote the complaint. Read it out when you call.",

@@ -50,7 +50,7 @@ export default function PinPicker({ pin, onPin, onPlace, suggestion, onSuggestio
     <div className="split lean">
       <div>
         {failed
-          ? <Notice>{t("home.mapFailed")}</Notice>
+          ? <Notice>{t("report.mapFailed")}</Notice>
           : (
             <div className="pick-map">
               <MapBox

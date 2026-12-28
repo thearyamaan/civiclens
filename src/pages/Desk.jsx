@@ -32,7 +32,7 @@ export function Desk() {
             {DEPARTMENTS.map((d) => <option key={d} value={d}>{t(`department.${d}`)}</option>)}
           </select>
         </label>
-        <div className="pair gap-narrow" style={{ alignSelf: "end" }}>
+        <div className="pair low">
           {missing > 0 && <Link className="btn small" to="/desk/pins">{t("desk.pins", { n: missing })}</Link>}
           <button type="button" className="btn line small" disabled={busy || !list.length} onClick={() => run(async () => setSummary(await summarise(list, lang)))}>{t(busy ? "desk.summarising" : "desk.summary")}{busy && <Dots />}</button>
         </div>
