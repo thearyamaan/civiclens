@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { db } from "../firebase";
-import { AI_ENABLED, CATEGORIES, DEPARTMENTS, SEVERITIES, classifyFromKeywords, classifyWithAI } from "../gemini";
+import { CATEGORIES, DEPARTMENTS, SEVERITIES, sortByKeywords, sortWithAI } from "../ai";
 import { collection, addDoc } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 
@@ -88,12 +88,12 @@ export default function Report({ user }) {
   const navigate = useNavigate();
 
   // The AI's answer if there is one, otherwise keywords from the description. The user's own choices win.
-  const suggested = aiResult || classifyFromKeywords(description);
+  const suggested = aiResult || sortByKeywords(description);
   const { category, severity, department } = { ...suggested, ...edits };
   const edited = Object.keys(edits).some((field) => edits[field] !== suggested[field]);
   const classifiedBy = edited ? "manual" : aiResult ? "ai" : "keywords";
-  const summary = aiResult?.summary || "";
-  const recommendedAction = aiResult?.recommendedAction || "";
+  const summary = aiResult?.title || "";
+  const recommendedAction = "";
 
   const edit = (field) => (e) => setEdits({ ...edits, [field]: e.target.value });
 
@@ -109,7 +109,7 @@ export default function Report({ user }) {
     clearAnalysis();
     const run = latestRun.current;
     setAnalyzing(true);
-    const result = await classifyWithAI(imageData, desc);
+    const result = await sortWithAI(imageData, desc);
     if (run !== latestRun.current) return; // the photo was removed or replaced meanwhile
     setAiResult(result);
     setAiFailed(!result);
@@ -273,7 +273,7 @@ export default function Report({ user }) {
                   Click to upload a photo
                 </div>
                 <div style={{ color: "var(--text-muted)", fontSize: "0.8rem" }}>JPG, PNG up to 10MB</div>
-                {AI_ENABLED && (
+                {(
                   <div style={{ color: "var(--text-muted)", fontSize: "0.8rem", marginTop: "0.25rem", textAlign: "center" }}>
                     Your photo and description are sent to Google Gemini to suggest the details
                   </div>
