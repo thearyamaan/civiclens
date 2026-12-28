@@ -363,6 +363,7 @@ select.input { appearance: none; padding-right: 48px; background: var(--input) u
   .map-side { flex: 1 1 100%; overflow: visible; background: #fff; }
   .map-side :is(.map-box, .map-failed) { position: relative; inset: auto; height: 460px; }
   .map-side .map-failed { height: auto; padding: 24px 20px; }
+  .map-side .maplibregl-ctrl-bottom-right { bottom: 52px; } /* Above the card, so the map credit is never covered. */
   .map-over { position: static; padding: 18px 16px; background: #fff; }
   .search { flex: 1 1 100%; max-width: none; background: var(--input); }
   .filters button { background: var(--input); font-size: 16px; padding: 4px 15px; }

@@ -88,7 +88,7 @@ export default function Home() {
   useEffect(() => {
     if (!live || !area.length) return;
     const wide = box.current.clientWidth > 700;
-    showAll(live, area, wide ? { top: 210, bottom: 370, left: 90, right: 90 } : { top: 70, bottom: 100, left: 70, right: 70 });
+    showAll(live, area, wide ? { top: 210, bottom: 370, left: 90, right: 90 } : { top: 70, bottom: 130, left: 88, right: 88 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, areaKey]);
 
