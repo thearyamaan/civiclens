@@ -139,7 +139,8 @@ select.input { appearance: none; padding-right: 48px; background: var(--input) u
 .hero { flex: 0 1 548px; min-width: 0; min-height: 900px; min-height: clamp(700px, 100svh, 1000px); display: flex; flex-direction: column; padding: 26px 40px 40px; background: var(--yellow); }
 .hero-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .hero h1 { margin-top: 74px; font-size: clamp(50px, 5.7vw, 82px); font-weight: 700; line-height: 1; letter-spacing: -0.05em; }
-.hero h1 img { display: inline-block; height: 0.74em; border-radius: 0.37em; vertical-align: -0.05em; object-fit: cover; }
+.hero h1 > span { display: block; white-space: nowrap; }
+.hero h1 :is(img, i) { display: inline-block; height: 0.74em; border-radius: 0.37em; vertical-align: -0.05em; object-fit: cover; background: var(--slot); }
 .hero-lead { margin-top: 34px; max-width: 430px; font-size: 23px; font-weight: 500; line-height: 1.32; letter-spacing: -0.015em; }
 .hero .btn { align-self: flex-start; width: auto; min-height: 78px; margin-top: 34px; padding: 10px 38px 10px 32px; border-radius: 39px; gap: 16px; font-size: 27px; }
 .hero-note { margin-top: auto; padding-top: 44px; font-size: 17px; font-weight: 500; }
