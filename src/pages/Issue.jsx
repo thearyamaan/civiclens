@@ -61,7 +61,7 @@ function Details({ report }) {
             <div><dt>{t("issue.location")}</dt><dd>{where}</dd></div>
             <div><dt>{t("issue.severity")}</dt><dd className="cap">{t(`severity.${report.severity}`)}</dd></div>
             <div><dt>{t("issue.department")}</dt><dd>{t(`department.${report.department}`)}</dd></div>
-            <div><dt>{t("issue.reporter")}</dt><dd>{report.byName || t("citizen")}</dd></div>
+            <div><dt>{t("issue.reporter")}</dt><dd>{report.sample ? t("sample") : report.byName || t("citizen")}</dd></div>
           </dl>
           <h2 className="h-small gap-narrow">{t("issue.history")}</h2>
           <History report={report} />
