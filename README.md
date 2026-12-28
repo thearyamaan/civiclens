@@ -41,7 +41,7 @@ npm run dev
 
 Without the site key everything works except the AI, and reports are sorted by keywords. `npm run dev` uses the live database.
 
-To try things safely, use the Firebase emulators. They need Java 21 or newer, and never touch the live database.
+To try things safely, use the Firebase emulators. They need Java 25 or newer, and never touch the live database.
 
 ```bash
 npm run emulators   # in one terminal

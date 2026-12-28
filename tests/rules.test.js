@@ -28,6 +28,9 @@ beforeEach(async () => {
     await setDoc(doc(db, "issues/waiting"), { ...old, status: "Waiting for check", checked: false, fixedBy: "boss", repairPhoto: "r1", lastEvent: "h1" });
     await setDoc(doc(db, "issues/fixed"), { ...old, status: "Resolved" });
     await setDoc(doc(db, "issues/pinned"), { ...old, latitude: 28.5, longitude: 77 });
+    await setDoc(doc(db, "issues/again"), { ...old, status: "In Progress", checked: false, fixedBy: "boss", repairPhoto: "gone", lastEvent: "h1" });
+    await setDoc(doc(db, "issues/one/history/old"), { status: "In Progress", by: "boss", at: Timestamp.fromMillis(1) });
+    await setDoc(doc(db, "issues/one/photos/oldfix"), { image: JPEG, kind: "repair", by: "boss", createdAt: Timestamp.fromMillis(1) });
     await setDoc(doc(db, "issues/bare"), { title: "Very old", status: "Open", reportedBy: "asha" });
     await setDoc(doc(db, "issues/waiting/history/h1"), { status: "Waiting for check", by: "boss", at: Timestamp.fromMillis(2) });
     await setDoc(doc(db, "issues/one/photos/report"), { image: JPEG, kind: "report", by: "asha", createdAt: Timestamp.fromMillis(1) });
@@ -88,6 +91,7 @@ describe("profiles", () => {
     await assertFails(setDoc(doc(as("zoya"), "users/new"), me()));
     await assertFails(setDoc(doc(as("new"), "users/new"), me({ name: "me@example.com" })));
     await assertFails(setDoc(doc(as("new"), "users/new"), me({ admin: true })));
+    await assertFails(setDoc(doc(as("new"), "users/new"), me({ createdAt: Timestamp.fromMillis(1) })));
   });
   test("nobody can change a role, or delete a profile to start again", async () => {
     for (const uid of ["asha", "boss"]) {
@@ -107,25 +111,35 @@ describe("new reports", () => {
   });
   test("signed-out people can't report", () => assertFails(create(null)));
   const bad = {
-    "someone else's name on it": { reportedBy: "zoya" }, "already fixed": { status: "Resolved" }, "already checked": { checked: true },
+    "someone else's name on it": { reportedBy: "zoya" }, "already checked": { checked: true },
     "votes to start with": { votes: 50 }, "voters to start with": { voters: ["zoya"] }, "a false date": { createdAt: Timestamp.fromMillis(1) },
     "an email as the name": { reportedByName: "asha@example.com" }, "a made-up category": { category: "Aliens" }, "a made-up severity": { severity: "Huge" },
     "a made-up department": { department: "Me" }, "a made-up AI answer": { ai: { category: "Aliens", severity: "High", department: "Public Works", model: "x" } },
-    "no AI answer but marked as AI": { ai: null }, "extra fields": { sample: true }, "a very long title": { title: "x".repeat(121) },
+    "no AI answer but marked as AI": { ai: null }, "a made-up way of sorting": { classifiedBy: "magic" }, "extra fields": { sample: true },
+    "a very long title": { title: "x".repeat(121) }, "a very long Hindi title": { titleHi: "x".repeat(121) },
+    "a very long description": { description: "x".repeat(1001) }, "a very long place": { location: "x".repeat(161) },
     "a photo that isn't one": { thumb: "https://example.com/x.jpg" }, "a photo over the limit": { thumb: JPEG + "A".repeat(100000) },
     "an impossible position": { latitude: 200 }, "half a position": { longitude: null }, "no place at all": { latitude: null, longitude: null, location: "" },
   };
   for (const [name, more] of Object.entries(bad)) test(`refused: ${name}`, () => assertFails(create("asha", more)));
+  test("refused: already fixed, or in someone else's name, even when the rest matches", async () => {
+    await assertFails(create("asha", { status: "Resolved" }, { history: { status: "Resolved" } }));
+    await assertFails(create("asha", { reportedBy: "zoya" }, { skipPhoto: true }));
+  });
   test("refused: no history, wrong history, or a false date in it", async () => {
     await assertFails(create("asha", {}, { skipHistory: true }));
     await assertFails(create("asha", {}, { history: { status: "Resolved" } }));
     await assertFails(create("asha", {}, { history: { at: Timestamp.fromMillis(1) } }));
+    await assertFails(create("asha", {}, { history: { by: "zoya" } }));
+    await assertFails(create("asha", {}, { history: { note: "extra" } }));
   });
   test("refused: a full photo that is too big, not a photo, or under another name", async () => {
     await assertFails(create("asha", {}, { photo: { image: JPEG + "A".repeat(950000) } }));
     await assertFails(create("asha", {}, { photo: { image: "<script>" } }));
     await assertFails(create("asha", {}, { photo: { by: "zoya" } }));
     await assertFails(create("asha", {}, { photoId: "another" }));
+    await assertFails(create("asha", {}, { photo: { createdAt: Timestamp.fromMillis(1) } }));
+    await assertFails(create("asha", {}, { photo: { note: "extra" } }));
   });
 });
 
@@ -145,6 +159,7 @@ describe("votes", () => {
     await assertFails(vote("zoya", "one", { voters: arrayUnion("someone") }));
     await assertFails(vote("zoya", "one", { voters: arrayUnion("zoya", "someone") }));
     await assertFails(vote("zoya", "one", { votes: increment(10) }));
+    await assertFails(updateDoc(doc(as("ravi"), "issues/one"), { votes: 2, voters: ["ravi", "ravi"] }));
     await assertFails(updateDoc(doc(as("zoya"), "issues/one"), { votes: 1, voters: ["zoya"] }));
     await assertFails(vote("zoya", "one", { title: "Changed" }));
   });
@@ -187,6 +202,39 @@ describe("status", () => {
     await assertFails(change("boss", "one", { status: "In Progress" }, { history: { by: "asha" } }));
     await assertFails(change("boss", "one", { status: "In Progress", title: "Changed" }));
     await assertFails(change("boss", "one", { status: "Nonsense" }));
+    await assertFails(change("boss", "one", { status: "In Progress", checked: true }));
+    await assertFails(change("boss", "one", { status: "Open" }));
+  });
+  test("a repair can't reuse an old photo or an old line of history", async () => {
+    await assertFails(change("boss", "one", { status: "In Progress" }, { event: "old", skipHistory: true }));
+    await assertFails(repair("boss", "one", { repairPhoto: "oldfix" }, { photo: undefined }));
+    await assertFails(repair("boss", "one", {}, { skipHistory: true }));
+  });
+  test("a repair must be complete, and can't replace a finished one", async () => {
+    await assertFails(repair("boss", "one", { repairThumb: "nothing" }));
+    await assertFails(repair("boss", "one", { checked: true }));
+    await assertFails(repair("boss", "one", { status: "Resolved" }));
+    await assertFails(repair("boss", "one", {}, { photo: { by: "boss2" } }));
+    await assertFails(repair("boss", "fixed"));
+  });
+  test("a photo added when joining doesn't count as a repair photo", async () => {
+    await assertSucceeds(vote("boss", "one"));
+    const db = as("boss"); const batch = writeBatch(db);
+    batch.update(doc(db, "issues/one"), { status: "Waiting for check", checked: false, repairThumb: JPEG, repairPhoto: "boss", fixedBy: "boss", lastEvent: "e2" });
+    batch.set(doc(db, "issues/one/history/e2"), { status: "Waiting for check", by: "boss", at: serverTimestamp() });
+    batch.set(doc(db, "issues/one/photos/boss"), { image: JPEG, kind: "joined", by: "boss", createdAt: serverTimestamp() });
+    await assertFails(batch.commit());
+  });
+  test("one change adds one line of history", async () => {
+    const db = as("boss"); const batch = writeBatch(db);
+    batch.update(doc(db, "issues/one"), { status: "In Progress", checked: false, lastEvent: "e2" });
+    for (const id of ["e2", "e3"]) batch.set(doc(db, "issues/one/history", id), { status: "In Progress", by: "boss", at: serverTimestamp() });
+    await assertFails(batch.commit());
+  });
+  test("no loose repair photos", async () => {
+    const add = (id, photo) => setDoc(doc(as("boss"), "issues", id, "photos", photo), { image: JPEG, kind: "repair", by: "boss", createdAt: serverTimestamp() });
+    await assertFails(add("waiting", "extra"));
+    await assertFails(add("again", "gone"));
   });
   test("with a repair photo it waits for a check", () => assertSucceeds(repair("boss", "one")));
 });
@@ -208,6 +256,8 @@ describe("is it really fixed", () => {
     await assertFails(change("asha", "waiting", { status: "Open", checked: true }));
     await assertFails(change("asha", "waiting", { status: "In Progress" }));
     await assertFails(change("asha", "one", yes));
+    await assertFails(change("asha", "again", yes));
+    await assertFails(change("asha", "waiting", yes, { skipHistory: true }));
     await assertFails(change("asha", "fixed", no));
   });
 });
@@ -245,6 +295,7 @@ describe("missing pins", () => {
     await assertFails(pin("boss", "one", { latitude: 91 }));
     await assertFails(pin("boss", "one", { latitude: "28" }));
     await assertFails(pin("boss", "one", { status: "Resolved" }));
+    await assertFails(pin("boss", "one", { pinBy: "boss2" }));
     for (const uid of ["asha", "zoya"]) await assertFails(pin(uid, "one"));
   });
 });
@@ -258,6 +309,9 @@ describe("complaints", () => {
   test("not someone else's, too long, or with extra fields", async () => {
     await assertFails(setDoc(doc(as("zoya"), "users/asha/complaints/one"), letter()));
     await assertFails(setDoc(doc(as("zoya"), "users/zoya/complaints/one"), letter({ en: "x".repeat(3001) })));
+    await assertFails(setDoc(doc(as("zoya"), "users/zoya/complaints/one"), letter({ hi: "x".repeat(3001) })));
+    await assertFails(setDoc(doc(as("zoya"), "users/zoya/complaints/one"), letter({ number: "x".repeat(61) })));
+    await assertFails(setDoc(doc(as("zoya"), "users/zoya/complaints/one"), letter({ updatedAt: Timestamp.fromMillis(1) })));
     await assertFails(setDoc(doc(as("zoya"), "users/zoya/complaints/one"), letter({ other: 1 })));
   });
 });
