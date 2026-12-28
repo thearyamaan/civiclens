@@ -14,12 +14,12 @@ const flat = (s) => (s || "").toLowerCase().normalize("NFC");
 
 function Headline() {
   const { t } = useWords();
-  const [road, holes, bin, full] = t("home.headline");
-  const picture = (src, width) => (src ? <img src={src} alt="" style={{ width }} /> : <i style={{ width }} aria-hidden="true" />);
+  const [road, holes, rubbish, piling] = t("home.headline");
+  const picture = (src, width) => <img src={src} alt="" style={{ width }} />;
   return (
     <h1>
       <span>{road} {picture(HEADLINE_PHOTOS[0], "1.75em")}</span> <span>{holes}</span>{" "}
-      <span>{bin} {picture(HEADLINE_PHOTOS[1], "1.25em")}</span> <span>{full}</span>
+      <span>{rubbish} {picture(HEADLINE_PHOTOS[1], "1.1em")}</span> <span>{piling}</span>
     </h1>
   );
 }

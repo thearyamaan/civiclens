@@ -58,6 +58,34 @@ npm run dev:test    # in another
 
 Everyone registers as a citizen. In the Firebase console, open Firestore, then `users`, then the person's ID, and change `role` to `authority`.
 
+## How good is the AI?
+
+On 28 December 2026 we ran 10 photos through the app's own code with `gemini-3.5-flash-lite`: 1 from the project's owner and 9 from Wikimedia Commons. We wrote down the right answers first, marked three as hard, and swapped nothing afterwards. The AI saw only the photo, with no words to help it.
+
+**It was right on 6 of 10.** Every answer came on the first try, in 3.4 to 7.7 seconds.
+
+The owner's photo: 0 of 1 right.
+
+| Photo | Right answer | AI said | Correct? | Time |
+|---|---|---|---|---|
+| Foam on a paved area | Something else | Sewage | **No** | 4.1 s |
+
+Photos from Wikimedia Commons: 6 of 9 right.
+
+| Photo | Right answer | AI said | Correct? | Time | Photo by |
+|---|---|---|---|---|---|
+| Rubbish by a road | Garbage | Garbage | Yes | 7.7 s | [Surya Prakash.S.A.](https://commons.wikimedia.org/wiki/File:Garbage_on_a_roadside.JPG), CC BY-SA 3.0 |
+| Open sewer, rubbish all around (hard) | Sewage | Garbage | **No** | 7.7 s | [SuSanA Secretariat](https://commons.wikimedia.org/wiki/File:Open_sewer_system_(5933160345).jpg), CC BY 2.0 |
+| Dry potholes | Pothole | Pothole | Yes | 7.2 s | [Sbb1413](https://commons.wikimedia.org/wiki/File:Potholes_(1_November_2026).jpg), CC BY-SA 3.0 |
+| Potholes full of water (hard) | Pothole | Something else | **No** | 3.9 s | [KEmel49](https://commons.wikimedia.org/wiki/File:Potholes_on_road.jpg), CC BY-SA 4.0 |
+| Overflowing bin | Garbage | Garbage | Yes | 4.2 s | [Acabashi](https://commons.wikimedia.org/wiki/File:Rubbish_bin_overflowing_Mount_Pleasant_Road_Tottenham,_London,_England_01.jpg), CC BY-SA 4.0 |
+| Broken streetlight | Streetlight | Streetlight | Yes | 3.6 s | [Joxemai](https://commons.wikimedia.org/wiki/File:Damaged_light_donostia.JPG), CC BY-SA 4.0 |
+| Burst water main, street under water (hard) | Water leak | Something else | **No** | 4.4 s | [Nickw25](https://commons.wikimedia.org/wiki/File:Burst_Water_Main_in_Melbourne_July_2019.jpg), CC BY-SA 4.0 |
+| Cracked road | Road damage | Road damage | Yes | 5.5 s | [Klaftan](https://commons.wikimedia.org/wiki/File:Nassfeld_-_Richtung_Tr%C3%B6polach.jpg), CC BY-SA 4.0 |
+| Fallen tree | Dangerous tree | Dangerous tree | Yes | 3.4 s | [Rakesh from Bangalore](https://commons.wikimedia.org/wiki/File:A_Fallen_Tree_in_Kulupwadi_Rd,_Borivali_(35520292).jpg), CC BY-SA 2.0 |
+
+It got all three hard ones wrong. Two of them look like flooded roads, and it called both "Something else". Its instructions tell it to do that for floods, so it can miss the potholes or burst pipe that caused the water. Ten photos is a small test, so treat this as a rough guide. The Commons photos were only made smaller.
+
 ## Its limits
 
 - The AI can be wrong. That is why people check its answer before sending.
@@ -72,3 +100,5 @@ Everyone registers as a citizen. In the Firebase console, open Firestore, then `
 ## Credits
 
 Maps and place data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, under the ODbL. Tiles by [OpenFreeMap](https://openfreemap.org), from [OpenMapTiles](https://openmaptiles.org). Fonts: Familjen Grotesk and Anek Devanagari, under the SIL Open Font License.
+
+Headline photos, from Wikimedia Commons, both CC0: [Otro bache](https://commons.wikimedia.org/wiki/File:Otro_bache.jpg) and [Small waste dump](https://commons.wikimedia.org/wiki/File:Small_waste_dump.JPG), cropped.

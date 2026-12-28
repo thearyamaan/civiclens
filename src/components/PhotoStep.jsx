@@ -5,7 +5,7 @@ import HideFaces from "./HideFaces";
 import { Camera, Dots, Heading, Notice } from "./ui";
 
 // Choose a photo, then hide faces and number plates. Used for reports and for repairs.
-export default function PhotoStep({ title, lead, doneLabel, onDone, busy, error, extra, note }) {
+export default function PhotoStep({ title, lead, doneLabel, hideLead, onDone, busy, error, extra, note }) {
   const { t } = useWords();
   const input = useRef(null);
   const canvas = useRef(null);
@@ -52,7 +52,7 @@ export default function PhotoStep({ title, lead, doneLabel, onDone, busy, error,
       <div><HideFaces key={photo.key} original={photo.canvas} canvasRef={canvas} onChange={() => input.current.click()} /></div>
       <div className="stack" style={{ flex: 1 }}>
         <Heading key="hide" className="l inset">{t("report.hideTitle")}</Heading>
-        <p className="lead inset" style={{ marginTop: 0 }}>{t("report.hideLead")}</p>
+        <p className="lead inset" style={{ marginTop: 0 }}>{hideLead || t("report.hideLead")}</p>
         {messages}
         {note}
         <div className="push"><button type="button" className="btn" disabled={busy || opening} onClick={() => onDone(savePhoto(canvas.current), photo.position)}>{doneLabel}</button></div>

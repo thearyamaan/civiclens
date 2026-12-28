@@ -44,7 +44,7 @@ export default {
   },
 
   home: {
-    headline: ["The road", "is all holes.", "The bin", "is full."],
+    headline: ["The road", "is all holes.", "The rubbish", "is piling up."],
     lead: "Take a photo. CivicLens works out whose job it is, and you decide when it's really fixed.",
     report: "Report a problem",
     searchLabel: "Search by place or problem",
@@ -253,6 +253,7 @@ export default {
     repairTitle: "Show the repair.",
     repairLead: "Take a photo of the finished work. The person who reported it will be asked to check.",
     repairSend: "Send it to be checked",
+    repairHide: "Drag over them. Once you send it, the blur is permanent.",
   },
 
   pins: {

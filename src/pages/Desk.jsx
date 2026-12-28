@@ -89,6 +89,7 @@ export function Repair() {
       <PhotoStep
         title={t("desk.repairTitle")}
         lead={t("desk.repairLead")}
+        hideLead={t("desk.repairHide")}
         doneLabel={t(busy ? "report.sending" : "desk.repairSend")}
         busy={busy}
         error={error}
