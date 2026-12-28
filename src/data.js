@@ -3,7 +3,7 @@ import {
   arrayUnion, collection, doc, getDoc, getDocs, increment, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp,
 } from "firebase/firestore";
 import {
-  createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut, updateProfile,
+  createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile,
 } from "firebase/auth";
 import { auth, db } from "./firebase";
 import { publicName, toReport } from "./report";
@@ -51,6 +51,18 @@ export async function register(name, email, password) {
 
 export const logIn = (email, password) => within(25, signInWithEmailAndPassword(auth, email, password));
 export const logOut = () => signOut(auth);
+
+// Firebase answers these only when it knows the email, so showing them would reveal who has an account.
+const GIVES_AWAY = ["auth/user-not-found", "auth/user-disabled", "auth/too-many-requests"];
+
+export async function sendReset(email, lang) {
+  auth.languageCode = lang; // Firebase writes the email in this language if it can.
+  try {
+    await within(25, sendPasswordResetEmail(auth, email));
+  } catch (err) {
+    if (!GIVES_AWAY.includes(err.code)) throw err;
+  }
+}
 
 // ---- Reading ----
 

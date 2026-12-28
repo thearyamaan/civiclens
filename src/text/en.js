@@ -5,6 +5,7 @@ export default {
   demo: "A hackathon demo. Not connected to any government department.",
   words: ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"],
   days: { one: "{n} day", other: "{n} days" },
+  samples: { one: "These numbers include {n} sample report.", other: "These numbers include {n} sample reports." },
   waiting: { one: "Waiting {n} day.", other: "Waiting {n} days." },
   loading: "Loading",
   back: "Back",
@@ -280,6 +281,8 @@ export default {
     registering: "Creating your account",
     toRegister: "No account yet? Create one",
     toLogin: "Already have an account? Log in",
+    forgot: "Forgot your password?",
+    resetSent: "If that email has an account, we've sent you a link.",
   },
 
   photo: {

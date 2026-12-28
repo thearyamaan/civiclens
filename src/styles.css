@@ -136,7 +136,7 @@ select.input { appearance: none; padding-right: 48px; background: var(--input) u
 
 /* ---- Home ---- */
 .home-top { display: flex; flex-wrap: wrap; }
-.hero { flex: 0 1 548px; min-width: 0; min-height: 900px; min-height: clamp(700px, 100svh, 1000px); display: flex; flex-direction: column; padding: 26px 40px 40px; background: var(--yellow); }
+.hero { flex: 0 0 min(548px, 45%); min-width: 0; min-height: 900px; min-height: clamp(700px, 100svh, 1000px); display: flex; flex-direction: column; padding: 26px 40px 40px; background: var(--yellow); }
 .hero-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .hero h1 { margin-top: 74px; font-size: clamp(50px, 5.3vw, 76px); font-weight: 700; line-height: 1; letter-spacing: -0.05em; }
 .hero h1 > span { display: block; white-space: nowrap; }
@@ -146,7 +146,7 @@ select.input { appearance: none; padding-right: 48px; background: var(--input) u
 .hero-note { margin-top: auto; padding-top: 44px; font-size: 17px; font-weight: 500; }
 .only-narrow { display: none !important; }
 
-.map-side { position: relative; flex: 1 1 560px; min-width: 0; overflow: hidden; background: #F0EDE8; }
+.map-side { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; background: #F0EDE8; }
 .map-box { position: absolute; inset: 0; }
 .map-over { position: absolute; left: 24px; right: 24px; top: 24px; z-index: 2; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
 .map-over > * { pointer-events: auto; }
@@ -196,6 +196,9 @@ select.input { appearance: none; padding-right: 48px; background: var(--input) u
 .list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 40px; padding-bottom: 22px; border-bottom: 3px solid var(--ink); }
 .list-head h2 { font-size: 62px; font-weight: 700; line-height: 1; letter-spacing: -0.05em; }
 .list-head span { font-weight: 600; font-size: 19px; }
+.samples { font-size: 17px; font-weight: 500; line-height: 1.35; }
+.list-head .samples { flex: 1 1 100%; margin-top: -4px; color: var(--quiet); }
+.key + .samples { margin-top: 14px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 32px; padding: 14px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
 .row > :is(.photo, .no-photo) { flex: none; width: 128px; height: 74px; border-radius: 37px; }
 .row-main { flex: 1 1 380px; min-width: 0; }
@@ -345,6 +348,16 @@ select.input { appearance: none; padding-right: 48px; background: var(--input) u
   .same-words .push { margin-top: 48px; }
   .ask-card { max-width: 640px; }
   .main.wide .push { margin-top: 0; }
+}
+
+/* ---- Medium windows: a smaller card, so there is still map to see ---- */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .map-card { gap: 16px; padding: 12px; border-radius: 34px; }
+  .map-card :is(.photo, .no-photo) { width: 130px; height: 156px; border-radius: 24px; }
+  .map-card > div { padding: 4px 8px 2px 0; }
+  .map-card h2 { font-size: 26px; }
+  .map-card .where { margin-top: 5px; }
+  .map-card .line { margin-top: 6px; font-size: 17px; }
 }
 
 /* ---- Phones ---- */

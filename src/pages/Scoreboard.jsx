@@ -20,6 +20,7 @@ export default function Scoreboard() {
   // Only real reports that the AI sorted. Keyword-sorted and sample reports are left out.
   const sorted = (reports || []).filter((r) => r.ai && !r.sample);
   const kept = sorted.filter(keptAnswer).length;
+  const samples = departments.reduce((n, d) => n + d.list.filter((r) => r.sample).length, 0);
 
   return (
     <Page yellow wide roomy back={<Back to="/">{t("nav.map")}</Back>}>
@@ -46,6 +47,7 @@ export default function Scoreboard() {
               <span><i aria-hidden="true" />{t("status.Open")}</span>
             </div>
           )}
+          {samples > 0 && <p className="samples">{t("samples", { n: samples })}</p>}
           {reports && (
             <div className="push" style={{ paddingTop: 34 }}>
               <div className="white-card">

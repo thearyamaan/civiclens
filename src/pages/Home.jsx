@@ -87,14 +87,19 @@ export default function Home() {
   const areaKey = area.map((r) => `${r.id}${r.lat}${r.lng}`).join();
   useEffect(() => {
     if (!live || !area.length) return;
-    const wide = box.current.clientWidth > 700;
-    showAll(live, area, wide ? { top: 210, bottom: 370, left: 90, right: 90 } : { top: 70, bottom: 130, left: 88, right: 88 });
+    // Keep the pins clear of whatever covers the top and bottom of the map at this window size.
+    const edge = (part) => box.current.querySelector(part).getBoundingClientRect();
+    const map = edge(".map-box");
+    const top = Math.max(0, edge(".map-over").bottom - map.top);
+    const bottom = Math.max(0, map.bottom - edge(".map-card").top);
+    showAll(live, area, { top: top + 62, bottom: bottom + 62, left: 90, right: 90 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, areaKey]);
 
   const chips = [[null, t("home.all"), found.length], ...FILTERS.map((s) => [s, t(`status.${s}`), found.filter((r) => r.status === s).length])]
     .filter(([s, , n]) => s !== "Waiting for check" || n > 0 || filter === s);
   const missing = shown.length - pinned.length;
+  const samples = shown.filter((r) => r.sample).length;
 
   return (
     <>
@@ -147,6 +152,7 @@ export default function Home() {
           {narrowed
             ? <button type="button" className="text-btn" onClick={() => { setQuery(""); setFilter(null); }}>{t("home.showAll")}</button>
             : <span>{t("home.order")}</span>}
+          {samples > 0 && <p className="samples">{t("samples", { n: samples })}</p>}
         </div>
         {trouble && (
           <div className="gap"><Notice role="alert"><p>{t(`error.${trouble}`)}</p><button type="button" className="text-btn" onClick={retry}>{t("error.retry")}</button></Notice></div>
