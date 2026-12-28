@@ -350,8 +350,13 @@ select.input { appearance: none; padding-right: 48px; background: var(--input) u
   .main.wide .push { margin-top: 0; }
 }
 
-/* ---- Medium windows: a smaller card, so there is still map to see ---- */
+/* ---- Medium windows: a smaller card, so there is still map to see, and rows that stay on one line ---- */
 @media (min-width: 900px) and (max-width: 1199px) {
+  .row { flex-wrap: nowrap; column-gap: 24px; }
+  .row-main { flex: 1 1 0; }
+  .row-title { font-size: 28px; }
+  .row-place { flex-basis: 180px; }
+  .row-days { flex-basis: 84px; }
   .map-card { gap: 16px; padding: 12px; border-radius: 34px; }
   .map-card :is(.photo, .no-photo) { width: 130px; height: 156px; border-radius: 24px; }
   .map-card > div { padding: 4px 8px 2px 0; }

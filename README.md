@@ -60,9 +60,37 @@ Everyone registers as a citizen. In the Firebase console, open Firestore, then `
 
 ## How good is the AI?
 
-On 28 December 2026 we ran 10 photos through the app's own code with `gemini-3.5-flash-lite`: 1 from the project's owner and 9 from Wikimedia Commons. We wrote down the right answers first, marked three as hard, and swapped nothing afterwards. The AI saw only the photo, with no words to help it.
+We tested `gemini-3.5-flash-lite` twice on 28 December 2026, with 10 photos each time, through the app's own code. The AI saw only the photo, with no words to help it. We wrote down the right answers before each test, ran each photo once, and swapped nothing afterwards.
 
-**It was right on 6 of 10.** Every answer came on the first try, in 3.4 to 7.7 seconds.
+| Test | Photos | Right |
+|---|---|---|
+| First instructions | 1 from the project's owner, 9 from Wikimedia Commons | **6 of 10** |
+| New instructions | 10 new ones, all from Wikimedia Commons | **10 of 10** |
+
+After the first test we wrote a clear definition of each category into the AI's instructions, because our own wording had caused two of the mistakes. We fixed the new instructions before choosing the new photos, and haven't changed them since.
+
+Ten photos is a small test, and the two sets are different, so don't expect 10 out of 10 every time. We only scored the category, not how bad the AI said it was or whose job it is.
+
+### Second test, new instructions
+
+Every answer came on the first try, in 3.4 to 6.0 seconds.
+
+| Photo | Right answer | AI said | Correct? | Time | Photo by |
+|---|---|---|---|---|---|
+| Dry pothole | Pothole | Pothole | Yes | 4.6 s | [Dan crxs](https://commons.wikimedia.org/wiki/File:Bache_mediano.jpg), CC BY 4.0 |
+| Pothole full of water (hard) | Pothole | Pothole | Yes | 3.5 s | [Duke Makangila](https://commons.wikimedia.org/wiki/File:Bad_Roads.jpg), CC BY-SA 4.0 |
+| Water shooting out of a pavement | Water leak | Water leak | Yes | 4.7 s | [Bart Everson](https://commons.wikimedia.org/wiki/File:Spurting_Sidewalk_-_New_Orleans,_October_2022.jpg), CC BY 4.0 |
+| Water seeping up through a road (hard) | Water leak | Water leak | Yes | 4.8 s | [Thomas Booker (CoderThomasB)](https://commons.wikimedia.org/wiki/File:A_photo_of_a_water_leak_on_Camberwell_Place_2022-10-08_3.jpg), CC BY-SA 4.0 |
+| Open sewer, full of rubbish (hard) | Sewage | Sewage | Yes | 3.6 s | [Echlin](https://commons.wikimedia.org/wiki/File:Kibera_may_15.jpg), CC BY-SA 4.0 |
+| Rubbish along a road | Garbage | Garbage | Yes | 4.5 s | [Jay.Jarosz](https://commons.wikimedia.org/wiki/File:Litter_on_farmland.jpg), CC BY-SA 4.0 |
+| Flooded road, no hole or leak to see (hard) | Something else | Something else | Yes | 3.7 s | [U. S. Fish and Wildlife Service - Northeast Region](https://commons.wikimedia.org/wiki/File:Flooded_road_at_Great_Swamp_(6097159338).jpg), Public domain |
+| Fallen streetlight | Streetlight | Streetlight | Yes | 4.5 s | [Famartin](https://commons.wikimedia.org/wiki/File:2026-11-29_14_20_12_A_fallen_street_light_along_Barbara_Lane_in_the_Mountainview_section_of_Ewing_Township,_Mercer_County,_New_Jersey.jpg), CC BY-SA 4.0 |
+| Cracked road | Road damage | Road damage | Yes | 6.0 s | [Marek Ślusarczyk (Tupungato)](https://commons.wikimedia.org/wiki/File:002_Damaged_road_surface_background_-_cracked_asphalt_blacktop_in_Spain.jpg), CC BY 3.0 |
+| Uprooted tree | Dangerous tree | Dangerous tree | Yes | 3.4 s | [Biswarup Ganguly](https://commons.wikimedia.org/wiki/File:Fallen_Bodhi_Tree_-_2018-04-17_Norwester_Aftermath_-_Padmapukur_Water_Treatment_Plant_Road_-_Howrah_20180418081324.jpg), CC BY-SA 4.0 |
+
+### First test, first instructions
+
+Every answer came on the first try, in 3.4 to 7.7 seconds.
 
 The owner's photo: 0 of 1 right.
 
@@ -84,7 +112,9 @@ Photos from Wikimedia Commons: 6 of 9 right.
 | Cracked road | Road damage | Road damage | Yes | 5.5 s | [Klaftan](https://commons.wikimedia.org/wiki/File:Nassfeld_-_Richtung_Tr%C3%B6polach.jpg), CC BY-SA 4.0 |
 | Fallen tree | Dangerous tree | Dangerous tree | Yes | 3.4 s | [Rakesh from Bangalore](https://commons.wikimedia.org/wiki/File:A_Fallen_Tree_in_Kulupwadi_Rd,_Borivali_(35520292).jpg), CC BY-SA 2.0 |
 
-It got all three hard ones wrong. Two of them look like flooded roads, and it called both "Something else". Its instructions tell it to do that for floods, so it can miss the potholes or burst pipe that caused the water. Ten photos is a small test, so treat this as a rough guide. The Commons photos were only made smaller.
+It got all three hard ones wrong. Two of them look like flooded roads, and our first instructions told it to call those "Something else".
+
+The Commons photos in both tests were made smaller. The pothole full of water in the second test was also cropped, to leave out cars with number plates.
 
 ## Its limits
 
