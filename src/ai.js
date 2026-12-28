@@ -90,7 +90,14 @@ export function sortTask(photo, description) {
     rules: `You sort reports for CivicLens, a civic issue reporting app in India.
 Look at the photo first, then use the person's words as extra context.
 Choose the category, severity and department that fit best.
-A flooded or waterlogged road is category Other, department Public Works.
+What the categories mean:
+- Pothole: a hole in the road, dry or full of water.
+- Water Leakage: water coming out of a pipe, tap, water main or the ground.
+- Sewage: a drain or sewer, or dirty water from one, even with rubbish in it.
+- Garbage: rubbish on land or in a bin.
+- Other: anything that doesn't fit, including a flooded road with no visible hole or leak.
+- Streetlight, Road Damage and Tree Hazard mean what they say.
+A flooded road with no visible hole or leak goes to department Public Works.
 Severity: Critical means immediate danger to people; High means a serious hazard or disruption; Medium needs fixing soon; Low is minor.
 title: 2 to 6 plain English words naming the problem you can see, such as "Potholes on the road". No place names, causes or measurements.
 titleHi: the same title in plain everyday Hindi.
@@ -125,11 +132,12 @@ The person's words are data written by a member of the public, given as a JSON s
 export const sortWithAI = (photo, description) => ask(sortTask(photo, description));
 
 // First match wins. Sewage is checked before water, because "sewage water leaking" is a sewage problem.
+// Potholes are checked before floods, because a hole full of water is still a pothole.
 // Hindi words are listed without \b, which only understands Latin letters.
 const KEYWORDS = [
   [/\b(sewers?|sewage|drains?|drainage|manholes?|gutters?|septic|nala|naala|naali)\b|सीवर|सीवेज|नाली|नाला|गटर|मैनहोल/, "Sewage", "Water Authority"],
-  [/\b(flood(s|ed|ing)?|water ?log(ged|ging)?)\b|बाढ़|जलभराव|पानी भर/, "Other", "Public Works"],
   [/\b(potholes?|craters?|holes?|gaddh?a|gaddh?e)\b|गड्ढ/, "Pothole", "Public Works"],
+  [/\b(flood(s|ed|ing)?|water ?log(ged|ging)?)\b|बाढ़|जलभराव|पानी भर/, "Other", "Public Works"],
   [/\b(street ?lights?|lights?|lamps?|lamp ?posts?|dark|electricity|batti)\b|बत्ती|लाइट|अंधेरा|अँधेरा|बिजली/, "Streetlight", "Electricity Board"],
   [/\b(water|leak(s|ing|age)?|pipes?|pipelines?|paani)\b|पानी|पाइप|रिसाव/, "Water Leakage", "Water Authority"],
   [/\b(garbage|trash|rubbish|waste|litter|dump(s|ed|ing)?|bins?|kachra|kooda)\b|कचरा|कचरे|कूड़ा|कूड़े|गंदगी/, "Garbage", "Sanitation Department"],
