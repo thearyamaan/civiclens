@@ -67,7 +67,7 @@ function CheckAI({ draft, change, answer, final, onEdit, onMovePin, onSend, busy
     <div className={draft.photo ? "split" : "one"}>
       {draft.photo && <Photo report={{ ...final, thumb: draft.photo.full, title: "" }} className="shot" />}
       <div className="stack" style={{ flex: 1 }}>
-        <p className="say inset" role="status">{rich("report.sentence", { category: yellow("category"), severity: yellow("severity"), department: yellow("department") })}</p>
+        <Heading size="say" className="inset">{rich("report.sentence", { category: yellow("category"), severity: yellow("severity"), department: yellow("department") })}</Heading>
         <p className="quiet inset" style={{ fontSize: 17 }}>{t(note)}</p>
         {!answer.ai && (
           <label className="field">{t("report.wordsLabelNeeded")}

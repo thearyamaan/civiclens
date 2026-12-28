@@ -83,7 +83,7 @@ export function Repair() {
   const { busy, error, run } = useAction();
   const report = reports?.find((r) => r.id === id);
   const back = <Back to="/desk">{t("nav.desk")}</Back>;
-  if (!report) return <Page back={back}>{reports ? <Notice>{t("issue.missing")}</Notice> : <Loading />}</Page>;
+  if (!report) return <Page back={back}>{reports ? <Heading className="l">{t("issue.missing")}</Heading> : <Loading />}</Page>;
   return (
     <Page wide back={back}>
       <PhotoStep

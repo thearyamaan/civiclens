@@ -14,7 +14,7 @@ export default function Issue() {
   const { t } = useWords();
   const { reports, trouble } = useApp();
   const report = reports?.find((r) => r.id === id);
-  if (!report) return <Page back={<Back to="/">{t("nav.map")}</Back>}>{reports ? <Notice>{t("issue.missing")}</Notice> : trouble ? <Notice role="alert">{t(`error.${trouble}`)}</Notice> : <Loading />}</Page>;
+  if (!report) return <Page back={<Back to="/">{t("nav.map")}</Back>}>{reports ? <Heading className="l">{t("issue.missing")}</Heading> : trouble ? <Notice role="alert">{t(`error.${trouble}`)}</Notice> : <Loading />}</Page>;
   return <Details report={report} />;
 }
 

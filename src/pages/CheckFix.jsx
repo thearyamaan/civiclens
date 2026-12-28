@@ -23,7 +23,7 @@ export default function CheckFix() {
   }, [id]);
 
   const back = <Back to="/mine">{t("nav.mine")}</Back>;
-  if (!report) return <Page yellow back={back}>{reports ? <Notice>{t("issue.missing")}</Notice> : <Loading />}</Page>;
+  if (!report) return <Page yellow back={back}>{reports ? <Heading className="l">{t("issue.missing")}</Heading> : <Loading />}</Page>;
   if (!busy && !canCheckFix(report, user)) return <Page yellow back={back}><div className="gap"><Notice>{t("check.notYou")}</Notice></div></Page>;
 
   const answer = (fixed) => run(async () => {

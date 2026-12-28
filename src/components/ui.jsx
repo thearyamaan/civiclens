@@ -101,10 +101,10 @@ export function Page({ yellow, wide, roomy, back, children }) {
 }
 
 // A page's main heading takes the focus when the page opens, so screen readers start there.
-export function Heading({ className = "", children, ...rest }) {
+export function Heading({ className = "", size = "big", children, ...rest }) {
   const ref = useRef(null);
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
-  return <h1 ref={ref} tabIndex={-1} className={`big ${className}`} {...rest}>{children}</h1>;
+  return <h1 ref={ref} tabIndex={-1} className={`${size} ${className}`} {...rest}>{children}</h1>;
 }
 
 export function ScrollToTop() {

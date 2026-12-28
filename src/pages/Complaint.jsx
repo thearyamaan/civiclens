@@ -25,7 +25,7 @@ export default function Complaint() {
   const { reports } = useApp();
   const { t } = useWords();
   const report = reports?.find((r) => r.id === id);
-  if (!report) return <Page back={<Back to="/">{t("nav.map")}</Back>}>{reports ? <Notice>{t("issue.missing")}</Notice> : <Loading />}</Page>;
+  if (!report) return <Page back={<Back to="/">{t("nav.map")}</Back>}>{reports ? <Heading className="l">{t("issue.missing")}</Heading> : <Loading />}</Page>;
   return <Letter key={id} report={report} />;
 }
 
