@@ -1,148 +1,159 @@
-import { useEffect, useState } from "react";
-import { db } from "../firebase";
-import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useWords } from "../i18n";
+import { useApp } from "../state";
+import { hasPin } from "../places";
+import { byWait } from "../report";
+import { busiestArea, MapBox, PhotoPin, showAll } from "../components/Map";
+import { Camera, Glass, Languages, Loading, Nav, Notice, Photo, Status, Title } from "../components/ui";
+import Join from "../components/Join";
+import { HEADLINE_PHOTOS } from "../headline";
 
-const SEVERITY_COLOR = { Critical: "#ef4444", High: "#f97316", Medium: "#eab308", Low: "#22c55e" };
-const STATUS_COLOR = { "Open": "#ef4444", "In Progress": "#eab308", "Resolved": "#22c55e" };
+const FILTERS = ["Open", "In Progress", "Waiting for check", "Resolved"];
+const flat = (s) => (s || "").toLowerCase().normalize("NFC");
+
+function Headline() {
+  const { t } = useWords();
+  const [road, holes, bin, full] = t("home.headline");
+  const [first, second] = HEADLINE_PHOTOS;
+  return (
+    <h1>
+      {road} {first && <img src={first} alt="" style={{ width: "1.75em", objectPosition: "50% 80%" }} />} <span className="nowrap">{holes}</span>{" "}
+      {bin} {second && <img src={second} alt="" style={{ width: "1.25em", objectPosition: "50% 70%" }} />} <span className="nowrap">{full}</span>
+    </h1>
+  );
+}
+
+function Card({ report }) {
+  const { t, place, line } = useWords();
+  return (
+    <article className="map-card">
+      <Photo report={report} />
+      <div>
+        <h2><Link to={`/issue/${report.id}`}><Title report={report} /></Link></h2>
+        <p className="where">{place(report)}</p>
+        <p className="line">{line(report)}{!report.fixed && <><br />{t("waiting", { n: report.days })}</>}</p>
+        <div className="act"><Join report={report} /></div>
+      </div>
+    </article>
+  );
+}
+
+function Row({ report }) {
+  const { t, place } = useWords();
+  const note = [report.fixed && !report.checked && t("neverChecked"), !hasPin(report) && t("noPin")].filter(Boolean).join(". ");
+  return (
+    <li>
+      <Link className="row" to={`/issue/${report.id}`}>
+        <Photo report={report} decorative />
+        <span className="row-main">
+          <span className="row-title"><Title report={report} /></span>
+          <span className="row-note only-narrow">{place(report)}</span>
+          {note && <span className="row-note">{note}</span>}
+          <span className="row-state only-narrow"><Status report={report} />{!report.fixed && t("days", { n: report.days })}</span>
+        </span>
+        <span className="row-place only-wide">{place(report)}</span>
+        <span className="row-days only-wide">{!report.fixed && t("days", { n: report.days })}</span>
+        <span className="row-state only-wide"><Status report={report} /></span>
+      </Link>
+    </li>
+  );
+}
 
 export default function Home() {
-  const [issues, setIssues] = useState([]);
-  const [filter, setFilter] = useState("All");
+  const { t, word } = useWords();
+  const { reports, trouble, retry } = useApp();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState(null);
+  const [chosenId, setChosenId] = useState(null);
+  const [mapFailed, setMapFailed] = useState(false);
+  const [live, setLive] = useState(null);
+  const box = useRef(null);
+  const search = useDeferredValue(flat(query).trim());
 
+  const all = useMemo(() => [...(reports || [])].sort(byWait), [reports]);
+  const found = useMemo(() => all.filter((r) => {
+    const text = flat([r.title, r.titleHi, r.description, r.place, t(`category.${r.category}`)].join(" "));
+    return search.split(/\s+/).every((w) => text.includes(w));
+  }), [all, search, t]);
+  const shown = useMemo(() => (filter ? found.filter((r) => r.status === filter) : found), [found, filter]);
+  const pinned = useMemo(() => shown.filter(hasPin), [shown]);
+  const area = useMemo(() => busiestArea(pinned), [pinned]);
+  const chosen = pinned.find((r) => r.id === chosenId) || area[0];
+  const fixed = all.filter((r) => r.fixed).length;
+  const narrowed = Boolean(search || filter);
+
+  // Move the map when the search or filter finds something else, not on every small change.
+  const areaKey = area.map((r) => `${r.id}${r.lat}${r.lng}`).join();
   useEffect(() => {
-    const q = query(collection(db, "issues"), orderBy("createdAt", "desc"));
-    const unsub = onSnapshot(q, snap => setIssues(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    return unsub;
-  }, []);
+    if (!live || !area.length) return;
+    const wide = box.current.clientWidth > 700;
+    showAll(live, area, wide ? { top: 210, bottom: 370, left: 90, right: 90 } : { top: 70, bottom: 100, left: 70, right: 70 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, areaKey]);
 
-  const filtered = filter === "All" ? issues : issues.filter(i => i.status === filter);
-  const critical = issues.filter(i => i.severity === "Critical").length;
+  const chips = [[null, t("home.all"), found.length], ...FILTERS.map((s) => [s, t(`status.${s}`), found.filter((r) => r.status === s).length])]
+    .filter(([s, , n]) => s !== "Waiting for check" || n > 0 || filter === s);
+  const missing = shown.length - pinned.length;
 
   return (
-    <div className="page">
-      <div className="container">
+    <>
+      <a className="skip" href="#list">{t("home.toList")}</a>
+      <main className="home-top">
+        <section className="hero">
+          <div className="hero-head"><Link className="brand" lang="en" to="/">CivicLens</Link><Languages /></div>
+          <Nav className="only-narrow" />
+          <Headline />
+          <p className="hero-lead">{t("home.lead")}</p>
+          <Link className="btn" to="/report"><Camera /><span>{t("home.report")}</span></Link>
+          <p className="hero-note">{t("demo")}</p>
+        </section>
 
-        {/* Hero */}
-        <div style={{
-          background: "linear-gradient(135deg, #0f2942 0%, #0f172a 100%)",
-          borderRadius: "16px",
-          padding: "3rem 2rem",
-          marginBottom: "2.5rem",
-          border: "1px solid #1e3a5f",
-          textAlign: "center"
-        }}>
-          <div style={{
-            display: "inline-flex", alignItems: "center", gap: "0.4rem",
-            background: "#0f2e20", color: "#4ade80", padding: "0.35rem 0.9rem",
-            borderRadius: "999px", fontSize: "0.75rem", fontWeight: 700,
-            letterSpacing: "0.05em", marginBottom: "1.25rem"
-          }}>
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#4ade80", display: "inline-block", boxShadow: "0 0 0 3px rgba(74,222,128,0.2)" }} />
-            LIVE COMMUNITY PLATFORM
-          </div>
-
-          <h1 style={{ fontSize: "2.75rem", fontWeight: 800, marginBottom: "1rem", lineHeight: 1.15 }}>
-            <span style={{ color: "#e2e8f0" }}>Your neighbourhood, </span>
-            <span style={{ color: "#34d399" }}>fixed faster.</span>
-          </h1>
-
-          <p style={{ color: "#94a3b8", fontSize: "1.05rem", maxWidth: "600px", margin: "0 auto 2rem", lineHeight: 1.6 }}>
-            Report a local problem with a photo. The app suggests a category, severity and
-            department, and anyone can follow the issue until it's resolved.
-          </p>
-
-          <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
-            <Link to="/report"><button className="btn-primary" style={{ fontSize: "1rem", padding: "0.8rem 2rem", fontWeight: 700 }}>📷 Report an Issue</button></Link>
-            <Link to="/leaderboard"><button className="btn-secondary" style={{ fontSize: "1rem", padding: "0.8rem 2rem", fontWeight: 700 }}>🏆 Leaderboard</button></Link>
-          </div>
-        </div>
-
-        {/* Stats row */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
-          {[
-            { label: "TOTAL REPORTS", value: issues.length, icon: "📋", color: "#60a5fa" },
-            { label: "OPEN ISSUES", value: issues.filter(i => i.status === "Open").length, icon: "🔴", color: "#f87171" },
-            { label: "IN PROGRESS", value: issues.filter(i => i.status === "In Progress").length, icon: "🟡", color: "#fbbf24" },
-            { label: "RESOLVED", value: issues.filter(i => i.status === "Resolved").length, icon: "✅", color: "#34d399" },
-            { label: "CRITICAL", value: critical, icon: "🚨", color: "#f87171" },
-          ].map(s => (
-            <div key={s.label} className="card" style={{ textAlign: "center", padding: "1.25rem" }}>
-              <div style={{ fontSize: "1.4rem", marginBottom: "0.3rem" }}>{s.icon}</div>
-              <div style={{ fontSize: "1.9rem", fontWeight: 800, color: s.color }}>{s.value}</div>
-              <div style={{ color: "#64748b", fontSize: "0.72rem", letterSpacing: "0.04em", marginTop: "0.2rem" }}>{s.label}</div>
+        <section className="map-side" aria-label={t("home.mapLabel")} ref={box}>
+          <div className="map-over">
+            <div className="map-row">
+              <label className="search">
+                <Glass />
+                <span className="hidden-text">{t("home.searchLabel")}</span>
+                <input type="search" enterKeyHint="search" placeholder={t("home.searchHint")} value={query} onChange={(e) => setQuery(e.target.value)} />
+              </label>
+              <Nav className="only-wide" />
             </div>
-          ))}
-        </div>
+            <div className="filters" role="group" aria-label={t("home.filterLabel")}>
+              {chips.map(([s, label, n]) => (
+                <button key={label} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)}>{label} {n}</button>
+              ))}
+            </div>
+            {reports && missing > 0 && !mapFailed && <p className="map-note">{t("home.unpinned", { n: missing })}</p>}
+          </div>
+          {mapFailed
+            ? <div className="map-failed"><Notice>{t("home.mapFailed")}</Notice></div>
+            : (
+              <MapBox label={t("home.mapLabel")} onFail={() => setMapFailed(true)} onReady={setLive}>
+                {pinned.map((r) => <PhotoPin key={r.id} report={r} chosen={r.id === chosen?.id} onPick={(p) => setChosenId(p.id)} />)}
+              </MapBox>
+            )}
+          {chosen && <Card report={chosen} />}
+        </section>
+      </main>
 
-        {/* How it works */}
-        <div style={{ marginBottom: "2.5rem" }}>
-          <h3 style={{ color: "#e2e8f0", fontSize: "1.1rem", marginBottom: "1rem", borderBottom: "1px solid #1e293b", paddingBottom: "0.75rem" }}>
-            How it works
-          </h3>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem" }}>
-            {[
-              { step: "01", icon: "📷", title: "Snap a photo", desc: "Take a picture of any community issue you spot — pothole, broken light, garbage pile." },
-              { step: "02", icon: "🗂️", title: "It gets sorted", desc: "The app suggests a category, severity and department from your description. You can change them before you submit." },
-              { step: "03", icon: "🗳️", title: "Community votes", desc: "Neighbours upvote the problems they want fixed." },
-              { step: "04", icon: "✅", title: "Status gets updated", desc: "Authority accounts see a dashboard sorted by severity and update each issue as it gets resolved." },
-            ].map(s => (
-              <div key={s.step} className="card" style={{ position: "relative" }}>
-                <span style={{ position: "absolute", top: "1rem", right: "1rem", color: "#334155", fontWeight: 800, fontSize: "0.85rem" }}>{s.step}</span>
-                <div style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>{s.icon}</div>
-                <h4 style={{ marginBottom: "0.4rem", fontSize: "0.95rem" }}>{s.title}</h4>
-                <p style={{ color: "#94a3b8", fontSize: "0.82rem", lineHeight: 1.5 }}>{s.desc}</p>
-              </div>
-            ))}
-          </div>
+      <section className="list" id="list" tabIndex={-1}>
+        <div className="list-head">
+          <h2 aria-live="polite">
+            {narrowed
+              ? shown.length ? t("home.matches", { n: shown.length, word: word(shown.length) }) : t("home.noMatches")
+              : reports ? (all.length ? t("home.count", { total: word(all.length), fixed: word(fixed) }) : t("home.none")) : t("loading")}
+          </h2>
+          {narrowed
+            ? <button type="button" className="text-btn" onClick={() => { setQuery(""); setFilter(null); }}>{t("home.showAll")}</button>
+            : <span>{t("home.order")}</span>}
         </div>
-
-        {/* Community Feed */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", flexWrap: "wrap", gap: "0.75rem" }}>
-          <h3 style={{ color: "#e2e8f0", fontSize: "1.1rem", margin: 0 }}>Community Feed</h3>
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-            {["All", "Open", "In Progress", "Resolved"].map(f => (
-              <button key={f} onClick={() => setFilter(f)}
-                style={{ padding: "0.4rem 1rem", borderRadius: "999px", border: "1px solid #334155",
-                  background: filter === f ? "#3b82f6" : "#1e293b", color: filter === f ? "white" : "#94a3b8",
-                  cursor: "pointer", fontSize: "0.82rem", fontWeight: 600 }}>
-                {f}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {filtered.length === 0 ? (
-          <div className="card" style={{ textAlign: "center", color: "#94a3b8", padding: "3rem" }}>
-            No issues found. Be the first to report one!
-          </div>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "1.1rem" }}>
-            {filtered.map(issue => (
-              <Link to={`/issue/${issue.id}`} key={issue.id}>
-                <div className="card" style={{ cursor: "pointer", height: "100%", transition: "transform 0.15s, border-color 0.15s" }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = "#3b82f6"; e.currentTarget.style.transform = "translateY(-2px)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = "#334155"; e.currentTarget.style.transform = "translateY(0)"; }}>
-                  {issue.imageBase64 && (
-                    <img src={issue.imageBase64} alt="issue" style={{ width: "100%", height: "160px", objectFit: "cover", borderRadius: "8px", marginBottom: "1rem" }} />
-                  )}
-                  <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
-                    <span className="badge" style={{ background: SEVERITY_COLOR[issue.severity] + "33", color: SEVERITY_COLOR[issue.severity] }}>{issue.severity}</span>
-                    <span className="badge" style={{ background: STATUS_COLOR[issue.status] + "33", color: STATUS_COLOR[issue.status] }}>{issue.status}</span>
-                    <span className="badge badge-blue">{issue.category}</span>
-                  </div>
-                  <h3 style={{ marginBottom: "0.5rem", fontSize: "1rem" }}>{issue.summary}</h3>
-                  <p style={{ color: "#94a3b8", fontSize: "0.85rem", marginBottom: "0.75rem" }}>📍 {issue.location}</p>
-                  <div style={{ display: "flex", justifyContent: "space-between", color: "#64748b", fontSize: "0.8rem" }}>
-                    <span>👍 {issue.votes || 0} votes</span>
-                    <span>{issue.department}</span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
+        {trouble && (
+          <div className="gap"><Notice role="alert"><p>{t(`error.${trouble}`)}</p><button type="button" className="text-btn" onClick={retry}>{t("error.retry")}</button></Notice></div>
         )}
-      </div>
-    </div>
+        {!reports && !trouble && <div className="gap"><Loading /></div>}
+        <ul>{shown.map((r) => <Row key={r.id} report={r} />)}</ul>
+      </section>
+    </>
   );
 }

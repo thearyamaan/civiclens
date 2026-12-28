@@ -178,13 +178,14 @@ export const writeComplaint = (facts) => ask(complaintTask(facts));
 
 function mostCommon(values) {
   const counts = {};
-  values.forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
-  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+  values.filter(Boolean).forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
+  const [name, n] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] || [];
+  return n > 1 ? { name, n } : null; // one of each is not a pattern
 }
 
 // The two facts are always counted here. The AI only writes the sentences, and may be missing.
 export async function summarise(reports, lang) {
-  const place = mostCommon(reports.map((r) => r.place || "?"));
+  const place = mostCommon(reports.map((r) => r.place));
   const category = mostCommon(reports.map((r) => r.category));
   const answer = await ask({
     rules: `You summarise civic issue reports for the officials who fix them.
