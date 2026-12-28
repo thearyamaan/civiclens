@@ -1,0 +1,220 @@
+rules_version = '2';
+
+// Who may read and write what. Test with "npm run test:rules" before every deploy.
+// Anything not allowed here is refused.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Who is asking ----
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Authorities are set by hand in the Firebase console. The app can never do it.
+    function isAuthority() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'authority';
+    }
+
+    // ---- Checking what is being saved ----
+
+    function isText(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    // Names are public, so an email address is refused.
+    function isPublicName(value) {
+      return isText(value, 80) && !value.matches('.*@.*');
+    }
+
+    function isPhoto(value, max) {
+      return value is string && value.size() <= max && value[0:23] == 'data:image/jpeg;base64,';
+    }
+
+    function isPosition(lat, lng) {
+      return lat is number && lng is number && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    }
+
+    function isSorted(d) {
+      return d.category in ['Pothole', 'Streetlight', 'Water Leakage', 'Garbage', 'Sewage', 'Road Damage', 'Tree Hazard', 'Other']
+        && d.severity in ['Low', 'Medium', 'High', 'Critical']
+        && d.department in ['Public Works', 'Electricity Board', 'Water Authority', 'Sanitation Department', 'Parks Department'];
+    }
+
+    match /issues/{issueId} {
+      function issuePath() {
+        return /databases/$(database)/documents/issues/$(issueId);
+      }
+
+      function before() {
+        return resource.data;
+      }
+
+      function after() {
+        return request.resource.data;
+      }
+
+      function onlyChanges(fields) {
+        return after().diff(before()).affectedKeys().hasOnly(fields);
+      }
+
+      // Every status change must be saved together with a new line in the history.
+      function addsHistory() {
+        let line = getAfter(/databases/$(database)/documents/issues/$(issueId)/history/$(after().lastEvent)).data;
+        return after().lastEvent is string
+          && line.status == after().status
+          && line.by == request.auth.uid
+          && line.at == request.time;
+      }
+
+      // ---- New reports ----
+
+      function isNewReport(d) {
+        let fields = ['title', 'titleHi', 'description', 'location', 'latitude', 'longitude', 'category', 'severity',
+          'department', 'ai', 'classifiedBy', 'thumb', 'status', 'checked', 'votes', 'voters', 'reportedBy',
+          'reportedByName', 'createdAt', 'lastEvent'];
+        return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+          && d.status == 'Open' && d.checked == false && d.votes == 0 && d.voters == []
+          && d.reportedBy == request.auth.uid
+          && isPublicName(d.reportedByName)
+          && d.createdAt == request.time
+          && isText(d.title, 120) && isText(d.titleHi, 120) && isText(d.description, 1000) && isText(d.location, 160)
+          && isSorted(d)
+          && d.classifiedBy in ['ai', 'keywords', 'manual']
+          && ((d.ai == null && d.classifiedBy != 'ai')
+            || (d.ai.keys().hasOnly(['category', 'severity', 'department', 'model']) && isSorted(d.ai) && isText(d.ai.model, 60)))
+          && (d.thumb == null || isPhoto(d.thumb, 100000))
+          && (isPosition(d.latitude, d.longitude)
+            || (d.latitude == null && d.longitude == null && d.location.size() > 0));
+      }
+
+      // ---- Changes to a report ----
+
+      // "I've seen this too": one vote each, never on your own report.
+      function joins() {
+        let voters = before().get('voters', []);
+        return onlyChanges(['votes', 'voters'])
+          && before().status != 'Resolved'
+          && before().reportedBy != request.auth.uid
+          && !(request.auth.uid in voters)
+          && after().voters == voters.concat([request.auth.uid])
+          && after().votes == before().get('votes', 0) + 1;
+      }
+
+      // An authority picks a report up, or puts it back.
+      function picksUp() {
+        return onlyChanges(['status', 'checked', 'lastEvent'])
+          && before().status in ['Open', 'In Progress']
+          && after().status in ['Open', 'In Progress']
+          && after().status != before().status
+          && after().checked == false
+          && addsHistory()
+          && isAuthority();
+      }
+
+      // An authority says it's fixed. That needs a new photo of the repair.
+      function repairs() {
+        let photo = getAfter(/databases/$(database)/documents/issues/$(issueId)/photos/$(after().repairPhoto)).data;
+        return onlyChanges(['status', 'checked', 'repairThumb', 'repairPhoto', 'fixedBy', 'lastEvent'])
+          && before().status in ['Open', 'In Progress']
+          && after().status == 'Waiting for check'
+          && after().checked == false
+          && after().fixedBy == request.auth.uid
+          && isPhoto(after().repairThumb, 100000)
+          && photo.kind == 'repair' && photo.by == request.auth.uid && photo.createdAt == request.time
+          && addsHistory()
+          && isAuthority();
+      }
+
+      // "Yes, it's fixed" or "No, it's still broken": only the reporter or someone who joined,
+      // and never the person who marked it fixed.
+      function answers() {
+        return onlyChanges(['status', 'checked', 'lastEvent'])
+          && before().status == 'Waiting for check'
+          && (request.auth.uid == before().reportedBy || request.auth.uid in before().get('voters', []))
+          && request.auth.uid != before().fixedBy
+          && ((after().status == 'Resolved' && after().checked == true)
+            || (after().status == 'Open' && after().checked == false))
+          && addsHistory();
+      }
+
+      // "Set missing pins". A pin set by the person who reported it is never moved.
+      function setsPin() {
+        return onlyChanges(['latitude', 'longitude', 'pinBy'])
+          && (before().get('latitude', null) == null || before().get('pinBy', null) != null)
+          && isPosition(after().latitude, after().longitude)
+          && after().pinBy == request.auth.uid
+          && isAuthority();
+      }
+
+      allow read: if true;
+      allow create: if signedIn() && isNewReport(after()) && addsHistory();
+      allow update: if signedIn() && (joins() || picksUp() || repairs() || answers() || setsPin());
+      allow delete: if false;
+
+      // Every status change. Can be added to, never edited.
+      match /history/{eventId} {
+        allow read: if true;
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['status', 'by', 'at'])
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.at == request.time
+          && getAfter(issuePath()).data.lastEvent == eventId
+          && getAfter(issuePath()).data.status == request.resource.data.status
+          && (!exists(issuePath()) || get(issuePath()).data.status != request.resource.data.status);
+        allow update, delete: if false;
+      }
+
+      // Full photos. One from the reporter, one from each person who joins, one for each repair.
+      match /photos/{photoId} {
+        function issueAfter() {
+          return getAfter(issuePath()).data;
+        }
+
+        allow read: if true;
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['image', 'kind', 'by', 'createdAt'])
+          && isPhoto(request.resource.data.image, 950000)
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && ((request.resource.data.kind == 'report' && photoId == 'report'
+              && !exists(issuePath()) && issueAfter().reportedBy == request.auth.uid)
+            || (request.resource.data.kind == 'joined' && photoId == request.auth.uid
+              && issueAfter().status != 'Resolved'
+              && (issueAfter().reportedBy == request.auth.uid || request.auth.uid in issueAfter().get('voters', [])))
+            || (request.resource.data.kind == 'repair'
+              && issueAfter().repairPhoto == photoId && issueAfter().status == 'Waiting for check'
+              && isAuthority()));
+        allow update, delete: if false;
+      }
+    }
+
+    match /users/{userId} {
+      function isMe() {
+        return signedIn() && request.auth.uid == userId;
+      }
+
+      // Only your own profile. Everyone starts as a citizen, and nobody can change it from the app.
+      allow get: if isMe();
+      allow create: if isMe()
+        && request.resource.data.keys().hasOnly(['name', 'role', 'createdAt'])
+        && request.resource.data.role == 'citizen'
+        && isPublicName(request.resource.data.name)
+        && request.resource.data.createdAt == request.time;
+      allow list, update, delete: if false;
+
+      // Complaint letters and numbers. Only the person who saved them can read them.
+      match /complaints/{issueId} {
+        allow read: if isMe();
+        allow create, update: if isMe()
+          && request.resource.data.keys().hasOnly(['en', 'hi', 'number', 'updatedAt'])
+          && isText(request.resource.data.en, 3000)
+          && isText(request.resource.data.hi, 3000)
+          && isText(request.resource.data.number, 60)
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
+    }
+  }
+}

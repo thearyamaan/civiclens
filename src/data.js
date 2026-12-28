@@ -85,7 +85,7 @@ export async function createReport(user, r) {
   const ref = doc(issues);
   await save(async (tx) => {
     const lastEvent = addHistory(tx, ref.id, "Open", user);
-    if (r.photo) tx.set(doc(photosOf(ref.id)), photoDoc(r.photo.full, "report", user));
+    if (r.photo) tx.set(doc(photosOf(ref.id), "report"), photoDoc(r.photo.full, "report", user));
     tx.set(ref, {
       title: r.title.slice(0, 120),
       titleHi: r.titleHi.slice(0, 120),
@@ -112,15 +112,17 @@ export async function createReport(user, r) {
   return ref.id;
 }
 
-// "I've seen this too", with or without a photo. One vote each, and not on your own report.
+// "I've seen this too", with or without a photo. One vote and one photo each, and no vote on your own report.
 export async function joinReport(user, id, photo) {
   await save(async (tx) => {
     const now = (await tx.get(issueRef(id))).data();
     if (!now) throw new Error("not-found");
+    const mine = photo && doc(photosOf(id), user.uid);
+    const already = mine && (await tx.get(mine)).exists();
     if (now.reportedBy !== user.uid && !(now.voters || []).includes(user.uid)) {
       tx.update(issueRef(id), { votes: increment(1), voters: arrayUnion(user.uid) });
     }
-    if (photo) tx.set(doc(photosOf(id)), photoDoc(photo.full, "joined", user));
+    if (mine && !already) tx.set(mine, photoDoc(photo.full, "joined", user));
   });
 }
 
