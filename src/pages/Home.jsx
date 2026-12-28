@@ -15,11 +15,11 @@ const flat = (s) => (s || "").toLowerCase().normalize("NFC");
 function Headline() {
   const { t } = useWords();
   const [road, holes, bin, full] = t("home.headline");
-  const [first, second] = HEADLINE_PHOTOS;
+  const picture = (src, width) => (src ? <img src={src} alt="" style={{ width }} /> : <i style={{ width }} aria-hidden="true" />);
   return (
     <h1>
-      {road} {first && <img src={first} alt="" style={{ width: "1.75em", objectPosition: "50% 80%" }} />} <span className="nowrap">{holes}</span>{" "}
-      {bin} {second && <img src={second} alt="" style={{ width: "1.25em", objectPosition: "50% 70%" }} />} <span className="nowrap">{full}</span>
+      <span>{road} {picture(HEADLINE_PHOTOS[0], "1.75em")}</span> <span>{holes}</span>{" "}
+      <span>{bin} {picture(HEADLINE_PHOTOS[1], "1.25em")}</span> <span>{full}</span>
     </h1>
   );
 }
@@ -142,7 +142,7 @@ export default function Home() {
           <h2 aria-live="polite">
             {narrowed
               ? shown.length ? t("home.matches", { n: shown.length, word: word(shown.length) }) : t("home.noMatches")
-              : reports ? (all.length ? t("home.count", { total: word(all.length), fixed: word(fixed) }) : t("home.none")) : t("loading")}
+              : reports ? (all.length ? `${t("home.count", { n: all.length, total: word(all.length) })} ${t("home.countFixed", { n: fixed, fixed: word(fixed) })}` : t("home.none")) : t("loading")}
           </h2>
           {narrowed
             ? <button type="button" className="text-btn" onClick={() => { setQuery(""); setFilter(null); }}>{t("home.showAll")}</button>

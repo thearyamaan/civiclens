@@ -28,7 +28,7 @@ export default function MyReports() {
         {ask.map((r) => (
           <Link key={r.id} className="ask-card" to={`/issue/${r.id}/check`}>
             <Photo report={r} decorative />
-            <span style={{ flex: 1, minWidth: 0 }}><strong>{t("mine.says", { category: t(`categoryIn.${r.category}`) })}</strong><span>{t("mine.look")}</span></span>
+            <span style={{ flex: 1, minWidth: 0 }}><strong>{r.category === "Other" ? t("mine.saysOther") : t("mine.says", { category: t(`categoryIn.${r.category}`) })}</strong><span>{t("mine.look")}</span></span>
           </Link>
         ))}
       </div>

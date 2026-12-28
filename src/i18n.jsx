@@ -19,7 +19,7 @@ function makeWords(lang) {
   const day = new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" });
   const t = (key, values = {}) => {
     let text = find(lang, key) ?? find("en", key);
-    if (text && typeof text === "object" && !Array.isArray(text)) text = text[plural.select(values.n)] ?? text.other;
+    if (text && typeof text === "object" && !Array.isArray(text)) text = (values.n === 0 && text.zero) || text[plural.select(values.n)] || text.other;
     return typeof text === "string" ? fill(text, values) : text ?? key;
   };
   return {

@@ -3,12 +3,14 @@ import { app } from "./firebase";
 // Everything about the AI lives here. Gemini is called through Firebase AI Logic,
 // so there is no Gemini key in this app.
 
-// Asked in this order. Each model gets this many seconds to give a valid answer.
-// Checked 28 December 2026: Google has announced no shutdown date for either one.
+// Asked in this order. Each try gets this many seconds to give a valid answer.
+// The second try is the same model on purpose. On 28 December 2026 we timed three others on a
+// real photo, and none of them ever answered within 8 seconds.
+// Google had announced no shutdown date for this model that day:
 // https://ai.google.dev/gemini-api/docs/deprecations
 export const MODELS = [
   { name: "gemini-3.5-flash-lite", seconds: 10 },
-  { name: "gemini-4-hydrogen", seconds: 12 },
+  { name: "gemini-3.5-flash-lite", seconds: 8 },
 ];
 
 export const CATEGORIES = ["Pothole", "Streetlight", "Water Leakage", "Garbage", "Sewage", "Road Damage", "Tree Hazard", "Other"];

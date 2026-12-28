@@ -111,9 +111,9 @@ function Letter({ report }) {
             <p className="hidden-text" role="status">{note === "complaint.copied" && t(note)}</p>
             {note === "complaint.copyFailed" && <Notice role="alert">{t(note)}</Notice>}
             {office?.url
-              ? <div className="pair"><a className="btn line small" href={office.url} target="_blank" rel="noreferrer">{t("complaint.open", { office: officeName })}</a>{shareButton}</div>
-              : shareButton}
-            {office && <a className="btn line small" href={`tel:${office.phone}`}>{t("complaint.call", { office: officeName, phone: office.phone })}</a>}
+              ? <div className="pair"><a className="btn line small" href={office.url} target="_blank" rel="noreferrer">{t("complaint.open", { office: officeName })}</a><a className="btn line small" href={`tel:${office.phone}`}>{t("complaint.callShort", { phone: office.phone })}</a></div>
+              : office && <a className="btn line small" href={`tel:${office.phone}`}>{t("complaint.call", { office: officeName, phone: office.phone })}</a>}
+            {shareButton}
           </div>
           <form className="push" onSubmit={saveNumber}>
             <label className="field" htmlFor="complaint-number">{t("complaint.numberLabel")}</label>
